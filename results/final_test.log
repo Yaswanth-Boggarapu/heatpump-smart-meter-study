@@ -1,0 +1,46 @@
+kept 54 systems
+homes 270, has_i 111, has_l 78
+
+=== Backup heater stuck on ===
+homes 270, systems 54
+held-out false alarm rate 2.5%  (95% 0.0% to 6.8%)
+held-out recall           32.6%  (95% 24.3% to 40.3%)
+with 54 healthy systems, even zero false alarms only shows the rate is below about 5.6%
+chosen on training systems:
+  heater_1.5h: 59/60 folds, median cutoff 2.41
+  heater_2.0h: 1/60 folds, median cutoff 0.37
+share of alerts that are correct, if this many homes have the fault:
+  2%: 21%
+  5%: 41%
+  10%: 60%
+  20%: 77%
+healthy systems with false alarms (inspect these by hand):
+           mean  size
+system_id            
+153         1.0     3
+451         0.2     4
+662         0.1     1
+VERDICT: FAIL
+
+=== Hot water cycle too frequent ===
+homes 270, systems 54
+held-out false alarm rate 3.6%  (95% 0.6% to 7.6%)
+held-out recall           52.1%  (95% 39.9% to 63.6%)
+with 54 healthy systems, even zero false alarms only shows the rate is below about 5.6%
+chosen on training systems:
+  hot_water: 60/60 folds, median cutoff -1.51
+share of alerts that are correct, if this many homes have the fault:
+  2%: 23%
+  5%: 43%
+  10%: 62%
+  20%: 78%
+healthy systems with false alarms (inspect these by hand):
+           mean  size
+system_id            
+607        0.85     2
+254        0.70     4
+213        0.37     3
+37         0.20     3
+75         0.17     3
+615        0.05     4
+VERDICT: FAIL

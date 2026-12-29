@@ -1,5 +1,8 @@
 # Real-data swap results, 2026-12-29
 
+> Working log from before the final test. Both fault checks later failed it, so the
+> PASS and verdict lines below are out of date. See the main README for the conclusion.
+
 Real HeatpumpMonitor traces (54 kept systems, 151 days, 2025-11-01 to 2026-03-31)
 + synthetic background (CER still pending) + harness fault injection.
 Detectors see whole-home only. Thresholds fixed from synthetic harness.

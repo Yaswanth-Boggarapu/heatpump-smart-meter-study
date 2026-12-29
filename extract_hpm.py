@@ -1,8 +1,12 @@
 """Extract real HeatpumpMonitor traces for the validation spike swap.
 Public API, no login. Data CC BY 4.0 (HeatpumpMonitor.org / OpenEnergyMonitor).
 Season: 2025-11-01 to 2026-04-01 (151 days), 30-min averages, watts / degC.
+
+By default this downloads the 60 systems in system_ids.csv, the ones used in the study.
+The public list changes over time, so rerunning the original random selection can pick
+different systems. Pass --reselect to do that anyway.
 """
-import urllib.request, json, time, random, os
+import urllib.request, json, time, random, os, sys
 import pandas as pd
 
 BASE = "https://heatpumpmonitor.org"
@@ -21,32 +25,45 @@ def get(url, tries=3):
             print("retry", url[:90], e); time.sleep(3 * (a + 1))
     raise RuntimeError(url)
 
-systems = get(f"{BASE}/system/list/public.json")
-elig = [d for d in systems
-        if d.get("mid_metering") == 1 and d.get("metering_inc_immersion") == 0
-        and d.get("metering_inc_boost") == 0 and d.get("uses_backup_heater") == 0
-        and d.get("hp_type") == "Air Source" and d.get("data_flag") == 0
-        and (d.get("heat_loss") or 0) > 0 and (d.get("floor_area") or 0) > 0
-        and d.get("legionella_frequency") in ("Disabled", "Weekly")]
-print("eligible", len(elig))
-random.Random(7).shuffle(elig)
+def reselect(systems):
+    elig = [d for d in systems
+            if d.get("mid_metering") == 1 and d.get("metering_inc_immersion") == 0
+            and d.get("metering_inc_boost") == 0 and d.get("uses_backup_heater") == 0
+            and d.get("hp_type") == "Air Source" and d.get("data_flag") == 0
+            and (d.get("heat_loss") or 0) > 0 and (d.get("floor_area") or 0) > 0
+            and d.get("legionella_frequency") in ("Disabled", "Weekly")]
+    print("eligible", len(elig))
+    random.Random(7).shuffle(elig)
 
-chosen, checked = [], 0
-for d in elig:
-    if len(chosen) >= 60:
-        break
-    checked += 1
-    try:
-        av = get(f"{BASE}/timeseries/available?id={d['id']}")["feeds"]
-    except Exception as e:
-        print(d["id"], "available failed", e); continue
-    ok = all(f in av and av[f]["start_time"] <= START_TS and av[f]["end_time"] >= END_TS
-             for f in ("heatpump_elec", "heatpump_heat", "heatpump_outsideT"))
-    print(d["id"], d.get("location"), "covers" if ok else "no")
-    if ok:
-        chosen.append(d)
-    time.sleep(0.3)
-print("checked", checked, "chosen", len(chosen))
+    chosen, checked = [], 0
+    for d in elig:
+        if len(chosen) >= 60:
+            break
+        checked += 1
+        try:
+            av = get(f"{BASE}/timeseries/available?id={d['id']}")["feeds"]
+        except Exception as e:
+            print(d["id"], "available failed", e); continue
+        ok = all(f in av and av[f]["start_time"] <= START_TS and av[f]["end_time"] >= END_TS
+                 for f in ("heatpump_elec", "heatpump_heat", "heatpump_outsideT"))
+        print(d["id"], d.get("location"), "covers" if ok else "no")
+        if ok:
+            chosen.append(d)
+        time.sleep(0.3)
+    print("checked", checked, "chosen", len(chosen))
+    return chosen
+
+def fixed(systems):
+    ids = pd.read_csv(os.path.join(os.path.dirname(__file__), "system_ids.csv")).system_id
+    by_id = {int(d["id"]): d for d in systems}
+    missing = [i for i in ids if i not in by_id]
+    if missing:
+        raise SystemExit(f"Systems no longer in the public list: {missing}. "
+                         "The study cannot be reproduced exactly without them.")
+    return [by_id[i] for i in ids]
+
+systems = get(f"{BASE}/system/list/public.json")
+chosen = reselect(systems) if "--reselect" in sys.argv else fixed(systems)
 
 frames, meta = [], []
 for d in chosen:

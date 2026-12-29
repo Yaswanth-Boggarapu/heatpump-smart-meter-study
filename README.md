@@ -17,6 +17,8 @@ Efficiency failed earlier and by a wider margin. Estimating SPF from the whole-h
 
 ## Why an early result looked much better
 
+![Share of alerts that are correct as the fault becomes more common, for the early heater check and both final checks](results/prevalence_chart.png)
+
 An earlier heater check reported 86% precision and 99% recall. That precision was measured in a test set where the fault had been planted in about 41% of homes, and 11.3% of healthy homes were flagged. Precision depends on how common the fault really is, which is unknown. At an illustrative 5% prevalence, only about 32% of those early alerts would have been correct.
 
 For the final, stricter checks, the share of alerts that would be correct at different assumed prevalence is:
@@ -51,11 +53,27 @@ Fault duration also matters. The simulated heater faults ran about 1 to 2 hours,
 
 This study does not prove detection is impossible. It shows these methods, on simulated faults added to 54 healthy-end systems with simulated household background, did not meet a pre-set product bar. With only 54 systems, even zero false alarms would only bound the true false-alarm rate below about 5.6%. Real background load, real fault shapes, and a less selected cohort could move every number.
 
+The pass rule was fixed before the final run, but earlier exploration used the same 54 systems, including an earlier attempt at a 2% false-alarm limit. This is not a fully independent test.
+
 The honest product conclusion is to stop: do not send householders to an engineer on the strength of these checks. If a future version ever alerts, the first step should be a free check, such as whether the immersion switch is on or what the legionella schedule is set to.
 
 ## Reproducing
 
-Large raw extracts are not committed. `extract_hpm.py` regenerates the HeatpumpMonitor extract from the public API; `data/README.md` documents selection and gaps. Then `run_real.py` runs the real-trace swap and `run_final_test.py` runs the pre-registered final test. Derived tables and the full final-test log are in `results/`.
+Large raw extracts are not committed. `extract_hpm.py` downloads the same 60 systems used here, listed in `system_ids.csv`; 54 of them pass the completeness filter. `data/README.md` documents selection and gaps. If a system has left the public list, the script stops and names it.
+
+Run the scripts in this order, because later ones read files written by earlier ones:
+
+```
+pip install -r requirements.txt
+python extract_hpm.py          # download the heat pump data
+python run_real.py             # first checks on real traces
+python run_followups.py        # SPF bias, hot-water cutoff, false-alarm blocks
+python run_prevalence_fpr.py   # prevalence and false-alarm analysis
+python run_final_test.py       # final pre-specified test
+python make_chart.py           # chart, from the committed scores
+```
+
+New outputs go to `data/`. The committed copies in `results/` are the ones reported here. `make_chart.py` works without downloading anything. `results/RESULTS-real-swap.md` is the working log from before the final test.
 
 ## Data credit
 
